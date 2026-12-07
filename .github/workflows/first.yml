@@ -1,83 +1,93 @@
+
 name: "first workflow"
+
 on:
-    push:
-    pull_request: 
-            branches:
-                - main
-                - dev    
-                - qa
+  push:
+  pull_request:
+    branches:
+      - main
+      - dev
+      - qa
+
 jobs:
-    lint-job:
-        runs-on: ubuntu-latest
-        steps:
-            - name: checkout code
-              uses: actions/checkout@v4
+  lint-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                node-version: 24
-                cache: npm
-            
-            - name: install dependencies
-              run: npm ci
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
 
-            - name: run ESLint in app
-              run: npm run lint
+      - name: Install dependencies
+        run: npm ci
 
-    test-job:
-        runs-on: ubuntu-latest
-        steps:
-            - name: checkout code
-              uses: actions/checkout@v4
+      - name: Run ESLint
+        run: npm run lint
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                node-version: 24
-                cache: npm
-            
-            - name: install dependencies
-              run: npm ci
+  test-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-            - name: Test cases run
-              run: npm run test
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
 
-    build-job:
-        needs: [lint-job, test-job]
-        runs-on: ubuntu-latest
-        steps:
-            - name: checkout code
-              uses: actions/checkout@v4
+      - name: Install dependencies
+        run: npm ci
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
-              with:
-                node-version: 24
-                cache: npm
-            
-            - name: install dependencies
-              run: npm ci
+      - name: Run test cases
+        run: npm run test -- --run
 
-            - name: make react build
-              run: npm run build
+  build-job:
+    needs: [lint-job, test-job]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-            - name: create artifacts
-              uses: actions/upload-artifact@v4
-              with:
-                name: react-build
-                path: dist/
-                retention-days: 7
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
 
-    deploy-job:
-        needs: [lint-job, test-job, build-job]
-        runs-on: ubuntu-latest
-        steps:
-            - name: checkout code
-              uses: actions/checkout@v4
+      - name: Install dependencies
+        run: npm ci
 
-            - name: Install vercel cli
-              run: npm install --global vercel
+      - name: Build React application
+        run: npm run build
 
-            - name: deployment on vercel
-              run: vercel --prod --yes --token="${{secrets.VERCEL_TOKEN}}"
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: react-build
+          path: dist/
+          retention-days: 7
+
+  deploy-job:
+    needs: [lint-job, test-job, build-job]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel
+
+      - name: Link Vercel project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel link --yes --project react-github-actions --token="$VERCEL_TOKEN"
+
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: vercel --prod --yes --token="$VERCEL_TOKEN"
