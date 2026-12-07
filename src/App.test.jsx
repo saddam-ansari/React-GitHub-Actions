@@ -15,5 +15,5 @@ test("render code step by step heading", () => {
         name: /Welcome Page/i,
     });
 
-    expect(heading).toBeInTheDecument();
-})
+    expect(heading).toBeInTheDocument();
+});
