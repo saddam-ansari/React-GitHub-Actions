@@ -7,7 +7,26 @@ on:
                 - dev    
                 - qa
 jobs:
-    first-job:
+    lint-job:
+        runs-on: ubuntu-latest
+        steps:
+            - name: checkout code
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                node-version: 24
+                cache: npm
+            
+            - name: install dependencies
+              run: npm ci
+
+            - name: run ESLint in app
+              run: npm run lint
+
+
+    build-job:
         runs-on: ubuntu-latest
         steps:
             - name: checkout code
